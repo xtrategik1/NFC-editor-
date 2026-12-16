@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NFC Studio Pro — Consola Web NFC</title>
+    <style>
+        :root {
+            --bg: #07090e;
+            --panel: #111622;
+            --panel-2: #182032;
+            --border: #263149;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #facc15;
+            --accent-ink: #090b10;
+            --ok: #22c55e;
+            --warn: #f97316;
+            --danger: #ef4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            padding: 14px;
+            max-width: 720px;
+            margin: 0 auto;
+            line-height: 1.4;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        h1 {
+            font-size: 21px;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+            color: var(--accent);
+        }
+        .badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+            color: var(--muted);
+        }
+        .badge.ok { color: #86efac; border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.12); }
+        .badge.warn { color: #fdba74; border-color: rgba(249,115,22,0.45); background: rgba(249,115,22,0.12); }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .stat {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+        }
+        .stat .num { font-size: 20px; font-weight: 900; color: var(--accent); }
+        .stat .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+        .card-title {
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--muted);
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: #e2e8f0;
+            margin-bottom: 5px;
+        }
+        input, select, textarea {
+            width: 100%;
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 15px;
+            margin-bottom: 10px;
+            outline: none;
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+        textarea { min-height: 76px; resize: vertical; }
+
+        .campo { display: none; }
+        .campo.activo { display: block; }
+
+        .checks {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 6px 0 12px;
+        }
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .check-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin: 0;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+        .check-row.danger-opt { border-color: rgba(239,68,68,0.4); }
+
+        .preview-box {
+            background: var(--bg);
+            border: 1px dashed #334155;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            color: var(--muted);
+            word-break: break-all;
+        }
+        .preview-box strong { color: #e2e8f0; }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .actions-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+        button {
+            border: none;
+            border-radius: 9px;
+            padding: 12px 12px;
+            font-weight: 800;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.06s ease, opacity 0.15s ease;
+        }
+        button:active { transform: scale(0.98); }
+        button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .btn-write { background: var(--accent); color: var(--accent-ink); }
+        .btn-read { background: var(--ok); color: #052e16; }
+        .btn-stop { background: var(--danger); color: #fff; }
+        .btn-sec { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+
+        .status {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: var(--bg);
+            border-left: 4px solid var(--accent);
+            font-size: 13px;
+            word-break: break-word;
+        }
+        .status.ok { border-left-color: var(--ok); }
+        .status.err { border-left-color: var(--danger); }
+
+        .read-result {
+            margin-top: 10px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 13px;
+            display: none;
+        }
+        .read-result.visible { display: block; }
+        .read-data {
+            margin: 6px 0 8px;
+            padding: 8px;
+            background: var(--panel-2);
+            border-radius: 6px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px;
+            word-break: break-all;
+        }
+
+        .log-list {
+            max-height: 280px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .log-item {
+            background: var(--bg);
+            border: 1px solid #1e293b;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+        }
+        .log-main { flex: 1; word-break: break-all; }
+        .log-meta { color: var(--muted); font-size: 11px; margin-bottom: 2px; }
+        .tag-pill {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 800;
+            margin-right: 6px;
+            background: var(--panel-2);
+            color: var(--accent);
+        }
+        .log-item button {
+            padding: 5px 8px;
+            font-size: 11px;
+            border-radius: 6px;
+        }
+        .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 14px; }
+
+        body.taller button { padding: 15px 14px; font-size: 15px; }
+        body.taller input, body.taller select, body.taller textarea { font-size: 16px; padding: 12px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>NFC STUDIO PRO</h1>
+        <span id="envBadge" class="badge">Verificando entorno...</span>
+    </header>
+
+    <div class="stats">
+        <div class="stat">
+            <div class="num" id="statGrabadas">0</div>
+            <div class="lbl">Grabadas</div>
+        </div>
+        <div class="stat">
+            <div class="num" id="statLeidas">0</div>
+            <div class="lbl">Leídas</div>
+        </div>
+        <div class="stat">
+            <div class="num" id="statBytes">0 B</div>
+            <div class="lbl">Tamaño payload</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">
+            <span>Configuración de escritura</span>
+            <button class="btn-sec" id="btnTaller" style="padding:5px 10px;font-size:11px;">Modo Taller: OFF</button>
+        </div>
+
+        <label for="modo">Tipo de contenido</label>
+        <select id="modo">
+            <option value="url">Enlace web (URL)</option>
+            <option value="texto">Texto o código</option>
+            <option value="wifi">Red Wi-Fi</option>
+            <option value="contacto">Contacto (vCard)</option>
+        </select>
+
+        <div id="c-url" class="campo activo">
+            <label for="urlVal">Enlace (URL)</label>
+            <input type="text" id="urlVal" placeholder="https://ejemplo.com/coleccion">
+        </div>
+
+        <div id="c-texto" class="campo">
+            <label for="textoVal">Texto o código</label>
+            <textarea id="textoVal" placeholder="Escribe un mensaje, número de serie o nota..."></textarea>
+        </div>
+
+        <div id="c-wifi" class="campo">
+            <label for="wifiSsid">Nombre de red (SSID)</label>
+            <input type="text" id="wifiSsid" placeholder="NombreWiFi">
+            <label for="wifiPass">Contraseña</label>
+            <input type="text" id="wifiPass" placeholder="Contraseña">
+            <label for="wifiSec">Seguridad</label>
+            <select id="wifiSec">
+                <option value="WPA">WPA / WPA2</option>
+                <option value="WEP">WEP</option>
+                <option value="nopass">Sin contraseña</option>
+            </select>
+        </div>
+
+        <div id="c-contacto" class="campo">
+            <label for="cNombre">Nombre o marca</label>
+            <input type="text" id="cNombre" placeholder="Nombre completo o marca">
+            <label for="cTel">Teléfono</label>
+            <input type="text" id="cTel" placeholder="+52 449 000 0000">
+            <label for="cWeb">Enlace / Nota (opcional)</label>
+            <input type="text" id="cWeb" placeholder="https://...">
+        </div>
+
+        <div class="checks">
+            <label class="check-row">
+                <input type="checkbox" id="chkSerie">
+                <span><strong>Modo serie continuo:</strong> sigue esperando la siguiente etiqueta después de grabar una (útil para lotes).</span>
+            </label>
+            <label class="check-row">
+                <input type="checkbox" id="chkSonido" checked>
+                <span><strong>Aviso sonoro y vibración:</strong> confirma al terminar de leer o grabar.</span>
+            </label>
+            <label class="check-row danger-opt">
+                <input type="checkbox" id="chkLock">
+                <span><strong>Bloquear etiqueta permanente (solo lectura):</strong> ¡cuidado! Una vez bloqueada no se puede reescribir.</span>
+            </label>
+        </div>
+
+        <div class="preview-box">
+            <strong>Vista previa:</strong> <span id="previewText">—</span>
+        </div>
+
+        <div class="actions">
+            <button class="btn-write" id="btnGrabar">Grabar etiqueta</button>
+            <button class="btn-read" id="btnLeer">Leer etiqueta</button>
+        </div>
+        <div class="actions-3">
+            <button class="btn-stop" id="btnDetener" disabled>Detener</button>
+            <button class="btn-sec" id="btnCopiar">Copiar dato</button>
+            <button class="btn-sec" id="btnResetCont">Reset cont.</button>
+        </div>
+
+        <div class="status" id="statusBox">Listo. Configura un dato y toca Grabar o Leer.</div>
+
+        <div class="read-result" id="readBox">
+            <div><strong>Última lectura NFC</strong> <span id="readSerial" style="color:var(--muted);font-size:11px;"></span></div>
+            <div class="read-data" id="readData">—</div>
+            <button class="btn-sec" id="btnCopiarLectura" style="padding:7px 12px;font-size:12px;">Copiar lectura</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">
+            <span>Historial local (<span id="histCount">0</span>)</span>
+            <div style="display:flex;gap:6px;">
+                <button class="btn-sec" id="btnExportTxt" style="padding:5px 9px;font-size:11px;">Exportar .TXT</button>
+                <button class="btn-sec" id="btnExportCsv" style="padding:5px 9px;font-size:11px;">Exportar .CSV</button>
+                <button class="btn-sec" id="btnBorrarHist" style="padding:5px 9px;font-size:11px;">Borrar</button>
+            </div>
+        </div>
+        <div class="log-list" id="logList"></div>
+    </div>
+
+<script>
+(() => {
+    const STORAGE_KEY = 'nfc_studio_pro_v1';
+    const modoEl = document.getElementById('modo');
+    const previewEl = document.getElementById('previewText');
+    const statusEl = document.getElementById('statusBox');
+    const readBoxEl = document.getElementById('readBox');
+    const readDataEl = document.getElementById('readData');
+    const readSerialEl = document.getElementById('readSerial');
+    const logListEl = document.getElementById('logList');
+    const envBadgeEl = document.getElementById('envBadge');
+
+    let abortController = null;
+    let ultimaLecturaTexto = '';
+    let state = loadState();
+
+    function defaultState() {
+        return { grabadas: 0, leidas: 0, historial: [], taller: false };
+    }
+
+    function loadState() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+        } catch {
+            return defaultState();
+        }
+    }
+
+    function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function checkEnv() {
+        const isFile = location.protocol === 'file:';
+        const isSecure = window.isSecureContext;
+        const hasNfc = 'NDEFReader' in window;
+
+        if (isFile) {
+            envBadgeEl.textContent = 'Modo archivo local (file://) — Web NFC bloqueado';
+            envBadgeEl.className = 'badge warn';
+        } else if (hasNfc && isSecure) {
+            envBadgeEl.textContent = 'Web NFC listo (HTTPS)';
+            envBadgeEl.className = 'badge ok';
+        } else {
+            envBadgeEl.textContent = 'Navegador sin Web NFC (modo copia/historial)';
+            envBadgeEl.className = 'badge warn';
+        }
+    }
+
+    function beep(freq = 880, dur = 0.09) {
+        if (!document.getElementById('chkSonido').checked) return;
+        try {
+            if (navigator.vibrate) navigator.vibrate(60);
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime);
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + dur);
+            setTimeout(() => ctx.close(), 200);
+        } catch {}
+    }
+
+    function setStatus(msg, kind = '') {
+        statusEl.textContent = msg;
+        statusEl.className = 'status' + (kind ? ' ' + kind : '');
+    }
+
+    function buildPayload() {
+        const modo = modoEl.value;
+        if (modo === 'url') {
+            let u = document.getElementById('urlVal').value.trim();
+            if (!u) return null;
+            if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+            return {
+                tipo: 'URL',
+                preview: u,
+                copyText: u,
+                ndefMessage: { records: [{ recordType: 'url', data: u }] }
+            };
+        }
+        if (modo === 'texto') {
+            const t = document.getElementById('textoVal').value;
+            if (!t.trim()) return null;
+            return {
+                tipo: 'TEXTO',
+                preview: t,
+                copyText: t,
+                ndefMessage: { records: [{ recordType: 'text', data: t }] }
+            };
+        }
+        if (modo === 'wifi') {
+            const ssid = document.getElementById('wifiSsid').value.trim();
+            const pass = document.getElementById('wifiPass').value;
+            const sec = document.getElementById('wifiSec').value;
+            if (!ssid) return null;
+            const esc = (s) => s.replace(/([\\;,:""])/g, '\\$1');
+            const str = `WIFI:T:${sec};S:${esc(ssid)};P:${esc(pass)};;`;
+            return {
+                tipo: 'WIFI',
+                preview: `${ssid} (${sec})`,
+                copyText: str,
+                ndefMessage: { records: [{ recordType: 'text', data: str }] }
+            };
+        }
+        if (modo === 'contacto') {
+            const nom = document.getElementById('cNombre').value.trim();
+            const tel = document.getElementById('cTel').value.trim();
+            const web = document.getElementById('cWeb').value.trim();
+            if (!nom && !tel && !web) return null;
+            const lines = ['BEGIN:VCARD', 'VERSION:3.0'];
+            if (nom) lines.push(`FN:${nom}`, `N:${nom};;;;`);
+            if (tel) lines.push(`TEL;TYPE=CELL:${tel}`);
+            if (web) lines.push(`URL:${web}`);
+            lines.push('END:VCARD');
+            const vcard = lines.join('\n');
+            return {
+                tipo: 'VCARD',
+                preview: `${nom || 'Contacto'} ${tel ? '· ' + tel : ''}`.trim(),
+                copyText: vcard,
+                ndefMessage: {
+                    records: [{
+                        recordType: 'mime',
+                        mediaType: 'text/vcard',
+                        data: new TextEncoder().encode(vcard)
+                    }]
+                }
+            };
+        }
+        return null;
+    }
+
+    function updateStatsAndPreview() {
+        const p = buildPayload();
+        previewEl.textContent = p ? p.preview : '—';
+        let bytes = 0;
+        if (p) {
+            bytes = new TextEncoder().encode(p.copyText).length;
+        }
+        document.getElementById('statBytes').textContent = `${bytes} B`;
+        document.getElementById('statGrabadas').textContent = state.grabadas;
+        document.getElementById('statLeidas').textContent = state.leidas;
+        document.getElementById('histCount').textContent = state.historial.length;
+    }
+
+    function addHistory(accion, tipo, valor) {
+        const ahora = new Date();
+        const hora = ahora.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        state.historial.unshift({ accion, tipo, valor, hora });
+        if (state.historial.length > 150) state.historial.pop();
+        saveState();
+        renderHistory();
+        updateStatsAndPreview();
+    }
+
+    function renderHistory() {
+        logListEl.innerHTML = '';
+        if (!state.historial.length) {
+            logListEl.innerHTML = '<div class="empty">Sin registros todavía.</div>';
+            return;
+        }
+        state.historial.forEach((item) => {
+            const row = document.createElement('div');
+            row.className = 'log-item';
+
+            const main = document.createElement('div');
+            main.className = 'log-main';
+
+            const meta = document.createElement('div');
+            meta.className = 'log-meta';
+            meta.innerHTML = `<span class="tag-pill">${item.accion}</span><span>${item.tipo} · ${item.hora}</span>`;
+
+            const txt = document.createElement('div');
+            txt.textContent = item.valor;
+
+            main.append(meta, txt);
+
+            const btn = document.createElement('button');
+            btn.className = 'btn-sec';
+            btn.textContent = 'Copiar';
+            btn.onclick = () => copyText(item.valor);
+
+            row.append(main, btn);
+            logListEl.appendChild(row);
+        });
+    }
+
+    async function copyText(txt) {
+        if (!txt) return;
+        try {
+            await navigator.clipboard.writeText(txt);
+            setStatus('Copiado al portapapeles.', 'ok');
+        } catch {
+            const ta = document.createElement('textarea');
+            ta.value = txt;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            setStatus('Copiado al portapapeles.', 'ok');
+        }
+    }
+
+    function stopActiveOperation() {
+        if (abortController) {
+            abortController.abort();
+            abortController = null;
+        }
+        document.getElementById('btnDetener').disabled = true;
+        document.getElementById('btnGrabar').disabled = false;
+        document.getElementById('btnLeer').disabled = false;
+    }
+
+    function canUseWebNfc() {
+        if (location.protocol === 'file:') {
+            setStatus('Estás en file://. Súbelo como index.html a GitHub Pages (HTTPS) para usar Web NFC, o usa "Copiar dato".', 'err');
+            return false;
+        }
+        if (!('NDEFReader' in window) || !window.isSecureContext) {
+            setStatus('Este navegador no soporta Web NFC aquí. Usa Chrome en Android con HTTPS o copia el dato.', 'err');
+            return false;
+        }
+        return true;
+    }
+
+    async function startWrite() {
+        const p = buildPayload();
+        if (!p) {
+            setStatus('Completa los datos antes de grabar.', 'err');
+            return;
+        }
+        if (!canUseWebNfc()) return;
+
+        const lockTag = document.getElementById('chkLock').checked;
+        if (lockTag) {
+            const ok = confirm('Vas a BLOQUEAR de forma permanente esta etiqueta (solo lectura). ¿Seguro que quieres continuar?');
+            if (!ok) return;
+        }
+
+        stopActiveOperation();
+        abortController = new AbortController();
+        document.getElementById('btnDetener').disabled = false;
+        document.getElementById('btnGrabar').disabled = true;
+        document.getElementById('btnLeer').disabled = true;
+
+        const serie = document.getElementById('chkSerie').checked;
+
+        try {
+            const ndef = new NDEFReader();
+            do {
+                if (abortController.signal.aborted) break;
+                setStatus(
+                    serie
+                        ? `Modo serie activo: acerca la etiqueta #${state.grabadas + 1}...`
+                        : 'Acerca la etiqueta NFC a la parte trasera del teléfono...',
+                    ''
+                );
+                await ndef.write(p.ndefMessage, {
+                    signal: abortController.signal,
+                    overwrite: true
+                });
+                if (lockTag) {
+                    await ndef.makeReadOnly({ signal: abortController.signal });
+                }
+                state.grabadas++;
+                saveState();
+                addHistory(lockTag ? 'GRABADA+LOCK' : 'GRABADA', p.tipo, p.preview);
+                beep(980, 0.1);
+                setStatus(`¡Etiqueta #${state.grabadas} grabada! (${p.preview})`, 'ok');
+            } while (serie && !abortController.signal.aborted);
+        } catch (err) {
+            if (err && err.name === 'AbortError') {
+                setStatus('Operación detenida.');
+            } else {
+                setStatus('Error al grabar: ' + (err && err.message ? err.message : err), 'err');
+            }
+        } finally {
+            stopActiveOperation();
+        }
+    }
+
+    async function startRead() {
+        if (!canUseWebNfc()) return;
+
+        stopActiveOperation();
+        abortController = new AbortController();
+        document.getElementById('btnDetener').disabled = false;
+        document.getElementById('btnGrabar').disabled = true;
+        document.getElementById('btnLeer').disabled = true;
+
+        try {
+            const ndef = new NDEFReader();
+            await ndef.scan({ signal: abortController.signal });
+            setStatus('Escaneando... acerca una etiqueta NFC al teléfono.', '');
+
+            ndef.onreadingerror = () => {
+                setStatus('No se pudo leer la etiqueta. Intenta acercarla mejor o cambia el ángulo.', 'err');
+            };
+
+            ndef.onreading = (event) => {
+                const dec = new TextDecoder();
+                const partes = [];
+                for (const rec of event.message.records) {
+                    let texto = '';
+                    try {
+                        texto = dec.decode(rec.data);
+                    } catch {
+                        texto = '[Datos binarios]';
+                    }
+                    partes.push(`[${rec.recordType}${rec.mediaType ? '/' + rec.mediaType : ''}] ${texto}`);
+                }
+                const salida = partes.length ? partes.join('\n') : 'Etiqueta vacía (sin registros NDEF)';
+                ultimaLecturaTexto = salida;
+
+                readSerialEl.textContent = event.serialNumber ? `· UID: ${event.serialNumber}` : '';
+                readDataEl.textContent = salida;
+                readBoxEl.classList.add('visible');
+
+                state.leidas++;
+                saveState();
+                addHistory('LEÍDA', 'NFC', salida.replace(/\n/g, ' | '));
+                beep(660, 0.08);
+                setStatus('Etiqueta leída correctamente.', 'ok');
+            };
+        } catch (err) {
+            if (err && err.name === 'AbortError') {
+                setStatus('Lectura detenida.');
+            } else {
+                setStatus('Error al leer: ' + (err && err.message ? err.message : err), 'err');
+            }
+            stopActiveOperation();
+        }
+    }
+
+    function downloadFile(nombre, contenido, mime) {
+        const blob = new Blob([contenido], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = nombre;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    modoEl.addEventListener('change', () => {
+        document.querySelectorAll('.campo').forEach((c) => c.classList.remove('activo'));
+        document.getElementById('c-' + modoEl.value).classList.add('activo');
+        updateStatsAndPreview();
+    });
+
+    document.querySelectorAll('input, select, textarea').forEach((el) => {
+        el.addEventListener('input', updateStatsAndPreview);
+        el.addEventListener('change', updateStatsAndPreview);
+    });
+
+    document.getElementById('btnGrabar').onclick = startWrite;
+    document.getElementById('btnLeer').onclick = startRead;
+    document.getElementById('btnDetener').onclick = stopActiveOperation;
+
+    document.getElementById('btnCopiar').onclick = () => {
+        const p = buildPayload();
+        if (!p) {
+            setStatus('Completa primero los datos para copiar.', 'err');
+            return;
+        }
+        copyText(p.copyText);
+    };
+
+    document.getElementById('btnCopiarLectura').onclick = () => copyText(ultimaLecturaTexto);
+
+    document.getElementById('btnResetCont').onclick = () => {
+        state.grabadas = 0;
+        state.leidas = 0;
+        saveState();
+        updateStatsAndPreview();
+        setStatus('Contadores reiniciados a 0.');
+    };
+
+    document.getElementById('btnTaller').onclick = (e) => {
+        state.taller = !state.taller;
+        document.body.classList.toggle('taller', state.taller);
+        e.target.textContent = `Modo Taller: ${state.taller ? 'ON' : 'OFF'}`;
+        saveState();
+    };
+
+    document.getElementById('btnBorrarHist').onclick = () => {
+        state.historial = [];
+        saveState();
+        renderHistory();
+        updateStatsAndPreview();
+        setStatus('Historial borrado.');
+    };
+
+    document.getElementById('btnExportTxt').onclick = () => {
+        if (!state.historial.length) return setStatus('No hay historial para exportar.', 'err');
+        const txt = state.historial
+            .map((x) => `[${x.hora}] [${x.accion}] (${x.tipo}) ${x.valor}`)
+            .join('\n');
+        downloadFile('historial_nfc.txt', txt, 'text/plain;charset=utf-8');
+    };
+
+    document.getElementById('btnExportCsv').onclick = () => {
+        if (!state.historial.length) return setStatus('No hay historial para exportar.', 'err');
+        const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
+        const rows = ['Hora,Accion,Tipo,Valor'].concat(
+            state.historial.map((x) => [esc(x.hora), esc(x.accion), esc(x.tipo), esc(x.valor)].join(','))
+        );
+        downloadFile('historial_nfc.csv', rows.join('\n'), 'text/csv;charset=utf-8');
+    };
+
+    if (state.taller) {
+        document.body.classList.add('taller');
+        document.getElementById('btnTaller').textContent = 'Modo Taller: ON';
+    }
+    checkEnv();
+    renderHistory();
+    updateStatsAndPreview();
+})();
+</script>
+</body>
+</html>
